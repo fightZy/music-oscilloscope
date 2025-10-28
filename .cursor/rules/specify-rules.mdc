@@ -1,0 +1,30 @@
+﻿# music-oscilloscope Development Guidelines
+
+Auto-generated from all feature plans. Last updated: 2025-10-28
+
+## Active Technologies
+
+- TypeScript 5.x（严格模式）、React 18.x、Vite 5.x、UnoCSS 0.58+ + React Router 6.x、Vitest、React Testing Library、Playwright、Web Audio API、Canvas 2D、OffscreenCanvas（可用时）+ Worker、MediaRecorder、WebCodecs（可用时）、mp4box.js、ffmpeg.wasm（兜底） (001-oscilloscope-visualizer)
+
+## Project Structure
+
+```text
+backend/
+frontend/
+tests/
+```
+
+## Commands
+
+npm test; npm run lint
+
+## Code Style
+
+TypeScript 5.x（严格模式）、React 18.x、Vite 5.x、UnoCSS 0.58+: Follow standard conventions
+
+## Recent Changes
+
+- 001-oscilloscope-visualizer: Added TypeScript 5.x（严格模式）、React 18.x、Vite 5.x、UnoCSS 0.58+ + React Router 6.x、Vitest、React Testing Library、Playwright、Web Audio API、Canvas 2D、OffscreenCanvas（可用时）+ Worker、MediaRecorder、WebCodecs（可用时）、mp4box.js、ffmpeg.wasm（兜底）
+
+<!-- MANUAL ADDITIONS START -->
+<!-- MANUAL ADDITIONS END -->

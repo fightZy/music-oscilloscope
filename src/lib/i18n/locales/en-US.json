@@ -1,0 +1,56 @@
+{
+  "app": {
+    "title": "Music Oscilloscope",
+    "footer": "© 2025 Music Oscilloscope - Local Processing, Privacy First"
+  },
+  "studio": {
+    "welcome": "Welcome to Music Oscilloscope",
+    "description": "Upload audio files, preview oscilloscope visualizations in real-time, and export shareable videos with one click.",
+    "placeholder": "Upload feature coming soon..."
+  },
+  "upload": {
+    "title": "Upload Audio",
+    "dragDrop": "Drag and drop audio files here",
+    "or": "or",
+    "browse": "Browse Files",
+    "supportedFormats": "Supports MP3, WAV, OGG, M4A formats",
+    "maxSize": "Max file size: 200MB"
+  },
+  "preview": {
+    "title": "Preview",
+    "play": "Play",
+    "pause": "Pause",
+    "stop": "Stop"
+  },
+  "export": {
+    "title": "Export Video",
+    "resolution": "Resolution",
+    "fps": "Frame Rate",
+    "format": "Format",
+    "export": "Export",
+    "exporting": "Exporting...",
+    "progress": "Progress"
+  },
+  "templates": {
+    "title": "Choose Template",
+    "xyLissajous": "XY Lissajous",
+    "ring": "Ring",
+    "bars": "Bars",
+    "spectrum": "Spectrum Mix",
+    "particles": "Particles"
+  },
+  "parameters": {
+    "title": "Parameters",
+    "color": "Color",
+    "thickness": "Line Thickness",
+    "sensitivity": "Sensitivity",
+    "decay": "Decay",
+    "background": "Background"
+  },
+  "errors": {
+    "fileTooBig": "File too large, please select a file under 200MB",
+    "unsupportedFormat": "Unsupported file format",
+    "loadFailed": "Load failed, please try again"
+  }
+}
+

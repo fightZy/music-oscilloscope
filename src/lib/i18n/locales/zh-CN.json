@@ -1,0 +1,56 @@
+{
+  "app": {
+    "title": "音乐示波器",
+    "footer": "© 2025 音乐示波器 - 本地处理，隐私安全"
+  },
+  "studio": {
+    "welcome": "欢迎使用音乐示波器",
+    "description": "上传音频文件，实时预览示波器可视化效果，一键导出可分享的视频。",
+    "placeholder": "上传功能即将推出..."
+  },
+  "upload": {
+    "title": "上传音频",
+    "dragDrop": "拖拽音频文件到此处",
+    "or": "或",
+    "browse": "浏览文件",
+    "supportedFormats": "支持 MP3、WAV、OGG、M4A 格式",
+    "maxSize": "最大文件大小：200MB"
+  },
+  "preview": {
+    "title": "预览",
+    "play": "播放",
+    "pause": "暂停",
+    "stop": "停止"
+  },
+  "export": {
+    "title": "导出视频",
+    "resolution": "分辨率",
+    "fps": "帧率",
+    "format": "格式",
+    "export": "导出",
+    "exporting": "导出中...",
+    "progress": "进度"
+  },
+  "templates": {
+    "title": "选择模板",
+    "xyLissajous": "XY 李萨如",
+    "ring": "环形",
+    "bars": "条形",
+    "spectrum": "频谱混合",
+    "particles": "粒子"
+  },
+  "parameters": {
+    "title": "参数调节",
+    "color": "颜色",
+    "thickness": "线条粗细",
+    "sensitivity": "灵敏度",
+    "decay": "衰减",
+    "background": "背景"
+  },
+  "errors": {
+    "fileTooBig": "文件过大，请选择小于 200MB 的文件",
+    "unsupportedFormat": "不支持的文件格式",
+    "loadFailed": "加载失败，请重试"
+  }
+}
+

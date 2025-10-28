@@ -1,0 +1,202 @@
+/**
+ * Oscilloscope renderer core (Canvas 2D)
+ */
+
+export interface RenderOptions {
+  width: number
+  height: number
+  backgroundColor: string
+  lineColor: string
+  lineWidth: number
+  glowEnabled: boolean
+  glowIntensity: number
+}
+
+export interface RenderData {
+  timeDomain: Float32Array
+  frequencyData?: Uint8Array
+  energy: number
+}
+
+export class OscilloscopeRenderer {
+  private canvas: HTMLCanvasElement | OffscreenCanvas
+  private ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+  private options: RenderOptions
+
+  private width: number
+  private height: number
+  private centerY: number
+
+  // Performance tracking
+  private frameCount: number = 0
+  private lastFpsTime: number = performance.now()
+  private currentFPS: number = 0
+
+  constructor(
+    canvas: HTMLCanvasElement | OffscreenCanvas,
+    options: Partial<RenderOptions> = {}
+  ) {
+    this.canvas = canvas
+    const context = canvas.getContext('2d')
+    if (!context) {
+      throw new Error('Failed to get 2D context')
+    }
+    this.ctx = context
+
+    this.options = {
+      width: options.width ?? 1920,
+      height: options.height ?? 1080,
+      backgroundColor: options.backgroundColor ?? '#0f172a',
+      lineColor: options.lineColor ?? '#3b82f6',
+      lineWidth: options.lineWidth ?? 2,
+      glowEnabled: options.glowEnabled ?? true,
+      glowIntensity: options.glowIntensity ?? 10,
+    }
+
+    this.width = this.options.width
+    this.height = this.options.height
+    this.centerY = this.height / 2
+
+    // Set canvas size
+    this.canvas.width = this.width
+    this.canvas.height = this.height
+  }
+
+  /**
+   * Render a frame
+   */
+  render(data: RenderData): void {
+    // Clear canvas
+    this.clear()
+
+    // Draw oscilloscope waveform
+    this.drawWaveform(data.timeDomain, data.energy)
+
+    // Update FPS
+    this.updateFPS()
+  }
+
+  /**
+   * Clear the canvas
+   */
+  private clear(): void {
+    this.ctx.fillStyle = this.options.backgroundColor
+    this.ctx.fillRect(0, 0, this.width, this.height)
+  }
+
+  /**
+   * Draw waveform
+   */
+  private drawWaveform(timeDomain: Float32Array, energy: number): void {
+    const sliceWidth = this.width / timeDomain.length
+    const amplitude = this.height / 2
+
+    // Apply glow effect
+    if (this.options.glowEnabled) {
+      this.ctx.shadowBlur = this.options.glowIntensity
+      this.ctx.shadowColor = this.options.lineColor
+    } else {
+      this.ctx.shadowBlur = 0
+    }
+
+    // Set line style
+    this.ctx.strokeStyle = this.options.lineColor
+    this.ctx.lineWidth = this.options.lineWidth
+    this.ctx.lineCap = 'round'
+    this.ctx.lineJoin = 'round'
+
+    // Begin path
+    this.ctx.beginPath()
+
+    let x = 0
+    for (let i = 0; i < timeDomain.length; i++) {
+      const sample = timeDomain[i] ?? 0
+      const y = this.centerY + sample * amplitude * (1 + energy * 0.2) // Slightly amplify with energy
+
+      if (i === 0) {
+        this.ctx.moveTo(x, y)
+      } else {
+        this.ctx.lineTo(x, y)
+      }
+
+      x += sliceWidth
+    }
+
+    // Draw the path
+    this.ctx.stroke()
+  }
+
+  /**
+   * Update FPS counter
+   */
+  private updateFPS(): void {
+    this.frameCount++
+    const now = performance.now()
+    const elapsed = now - this.lastFpsTime
+
+    if (elapsed >= 1000) {
+      this.currentFPS = Math.round((this.frameCount * 1000) / elapsed)
+      this.frameCount = 0
+      this.lastFpsTime = now
+    }
+  }
+
+  /**
+   * Get current FPS
+   */
+  getFPS(): number {
+    return this.currentFPS
+  }
+
+  /**
+   * Update render options
+   */
+  updateOptions(options: Partial<RenderOptions>): void {
+    this.options = { ...this.options, ...options }
+
+    if (options.width || options.height) {
+      this.width = this.options.width
+      this.height = this.options.height
+      this.centerY = this.height / 2
+      this.canvas.width = this.width
+      this.canvas.height = this.height
+    }
+  }
+
+  /**
+   * Get canvas element
+   */
+  getCanvas(): HTMLCanvasElement | OffscreenCanvas {
+    return this.canvas
+  }
+
+  /**
+   * Get canvas as data URL (for thumbnails, etc.)
+   */
+  getDataURL(type: string = 'image/png'): string {
+    if (this.canvas instanceof HTMLCanvasElement) {
+      return this.canvas.toDataURL(type)
+    }
+    throw new Error('getDataURL not supported for OffscreenCanvas')
+  }
+
+  /**
+   * Resize canvas
+   */
+  resize(width: number, height: number): void {
+    this.width = width
+    this.height = height
+    this.centerY = height / 2
+    this.canvas.width = width
+    this.canvas.height = height
+  }
+
+  /**
+   * Cleanup resources
+   */
+  dispose(): void {
+    // Clear canvas
+    this.ctx.clearRect(0, 0, this.width, this.height)
+  }
+}
+

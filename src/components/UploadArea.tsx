@@ -48,6 +48,8 @@ export default function UploadArea({ onFileSelected, isLoading = false }: Upload
   }, [])
 
   const handleDrop = useCallback((event: React.DragEvent) => {
+    console.log('handleDrop');
+    
     event.preventDefault()
     setIsDragging(false)
 

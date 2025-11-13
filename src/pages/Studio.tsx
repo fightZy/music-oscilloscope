@@ -1,12 +1,17 @@
 import { useI18n } from '@lib/i18n'
 import { useStore } from '@lib/state/store'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadAudioFromFile } from '@services/audioLoader'
 import { AudioAnalyzer } from '@lib/audio/analyzer'
 import { OscilloscopeRenderer } from '@lib/render/oscilloscopeRenderer'
 import { getSyncClock } from '@lib/av/syncClock'
+import { getAllTemplateMetadata } from '@lib/templates'
+import { getTemplateParameters } from '@lib/templates/params'
 import UploadArea from '@components/UploadArea'
 import PreviewControls from '@components/PreviewControls'
+import TemplatePicker from '@components/TemplatePicker'
+import ParameterSliders from '@components/ParameterSliders'
+import ExportPanel from '@components/ExportPanel'
 
 export default function Studio() {
   const { t } = useI18n()
@@ -29,10 +34,21 @@ export default function Studio() {
   const animationFrameRef = useRef<number | null>(null)
   const syncClockRef = useRef(getSyncClock(30))
 
+  // Template and parameter state
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('xy-lissajous')
+  const [templateParams, setTemplateParams] = useState<Record<string, string | number>>({
+    color: '#3b82f6',
+    thickness: 2,
+    sensitivity: 1.0,
+  })
+
+  // Get available templates
+  const templates = getAllTemplateMetadata()
+
   // Initialize analyzer and renderer
   useEffect(() => {
     if (loadedAudio && canvasRef.current && !rendererRef.current) {
-      // Create renderer
+      // Create renderer with template support
       rendererRef.current = new OscilloscopeRenderer(canvasRef.current, {
         width: 1920,
         height: 1080,
@@ -41,6 +57,8 @@ export default function Studio() {
         lineWidth: 2,
         glowEnabled: true,
         glowIntensity: 10,
+        templateId: selectedTemplateId,
+        templateParams,
       })
 
       // Create analyzer
@@ -51,7 +69,17 @@ export default function Studio() {
       // Set audio context for sync clock
       syncClockRef.current.setAudioContext(analyzer.getAudioContext())
     }
-  }, [loadedAudio])
+  }, [loadedAudio, selectedTemplateId, templateParams])
+
+  // Update renderer when template or params change
+  useEffect(() => {
+    if (rendererRef.current) {
+      rendererRef.current.updateOptions({
+        templateId: selectedTemplateId,
+        templateParams,
+      })
+    }
+  }, [selectedTemplateId, templateParams])
 
   // Animation loop
   useEffect(() => {
@@ -168,6 +196,36 @@ export default function Studio() {
     })()
   }, [loadedAudio, setIsPlaying, setCurrentTime])
 
+  // Handle template selection
+  const handleSelectTemplate = useCallback((templateId: string) => {
+    setSelectedTemplateId(templateId)
+    // Get default params for the selected template
+    const template = templates.find(t => t.id === templateId)
+    if (template) {
+      setTemplateParams(template.defaultParams as Record<string, string | number>)
+    }
+  }, [templates])
+
+  // Handle parameter change
+  const handleParameterChange = useCallback((key: string, value: string | number) => {
+    setTemplateParams(prev => ({ ...prev, [key]: value }))
+  }, [])
+
+  // Handle export
+  const handleExport = useCallback((options: {
+    preset: { name: string; width: number; height: number }
+    fps: 24 | 30 | 60
+    bitrate: number
+    watermark: boolean
+  }) => {
+    console.log('Export requested:', options)
+    // TODO: Implement export functionality
+    alert(`导出功能开发中\n分辨率: ${options.preset.width}x${options.preset.height}\nFPS: ${options.fps}\n码率: ${options.bitrate}Mbps\n水印: ${options.watermark ? '是' : '否'}`)
+  }, [])
+
+  // Get current template parameters definition
+  const currentTemplateParameters = getTemplateParameters(selectedTemplateId)
+
   return (
     <div className="space-y-6">
       {/* Welcome section */}
@@ -195,6 +253,7 @@ export default function Studio() {
       {/* Preview container - show when audio loaded */}
       {loadedAudio && (
         <>
+          {/* Main preview */}
           <div className="card">
             <div className="relative bg-background-secondary rounded-lg overflow-hidden" style={{ aspectRatio: '16/9' }}>
               <canvas
@@ -251,9 +310,28 @@ export default function Studio() {
             onSeek={handleSeek}
             disabled={isLoading}
           />
+
+          {/* Template picker */}
+          <TemplatePicker
+            templates={templates}
+            selectedTemplateId={selectedTemplateId}
+            onSelectTemplate={handleSelectTemplate}
+          />
+
+          {/* Parameter sliders */}
+          <ParameterSliders
+            parameters={currentTemplateParameters}
+            values={templateParams}
+            onChange={handleParameterChange}
+          />
+
+          {/* Export panel */}
+          <ExportPanel
+            onExport={handleExport}
+            disabled={isLoading}
+          />
         </>
       )}
     </div>
   )
 }
-

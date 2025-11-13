@@ -62,3 +62,12 @@ export function getParameterDefaults(): Record<string, string | number> {
   }, {} as Record<string, string | number>)
 }
 
+/**
+ * Get parameters for a specific template
+ * Currently returns common parameters for all templates
+ * Can be extended to return template-specific parameters
+ */
+export function getTemplateParameters(_templateId: string): ParameterDefinition[] {
+  return COMMON_PARAMETERS
+}
+

@@ -2,6 +2,8 @@
  * Oscilloscope renderer core (Canvas 2D)
  */
 
+import { type Template, getTemplate } from '@lib/templates'
+
 export interface RenderOptions {
   width: number
   height: number
@@ -10,6 +12,8 @@ export interface RenderOptions {
   lineWidth: number
   glowEnabled: boolean
   glowIntensity: number
+  templateId?: string
+  templateParams?: Record<string, unknown>
 }
 
 export interface RenderData {
@@ -69,8 +73,27 @@ export class OscilloscopeRenderer {
     // Clear canvas
     this.clear()
 
-    // Draw oscilloscope waveform
-    this.drawWaveform(data.timeDomain, data.energy)
+    // Check if we should use a template
+    if (this.options.templateId) {
+      const template = getTemplate(this.options.templateId)
+      if (template) {
+        // Use template render function
+        template.render(
+          this.ctx,
+          data.timeDomain,
+          data.energy,
+          this.width,
+          this.height,
+          this.options.templateParams ?? {}
+        )
+      } else {
+        // Fallback to default waveform
+        this.drawWaveform(data.timeDomain, data.energy)
+      }
+    } else {
+      // Draw default oscilloscope waveform
+      this.drawWaveform(data.timeDomain, data.energy)
+    }
 
     // Update FPS
     this.updateFPS()

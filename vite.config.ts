@@ -18,6 +18,7 @@ export default defineConfig({
       '@lib': resolve(__dirname, './src/lib'),
       '@assets': resolve(__dirname, './src/assets'),
       '@styles': resolve(__dirname, './src/styles'),
+      '@specs': resolve(__dirname, './specs'),
     },
   },
   server: {

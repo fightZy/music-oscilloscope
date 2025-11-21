@@ -32,7 +32,8 @@
       "@services/*": ["./src/services/*"],
       "@lib/*": ["./src/lib/*"],
       "@assets/*": ["./src/assets/*"],
-      "@styles/*": ["./src/styles/*"]
+      "@styles/*": ["./src/styles/*"],
+      "@specs/*": ["./specs/*"]
     }
   },
   "include": ["src", "tests"],

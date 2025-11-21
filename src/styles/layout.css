@@ -1,0 +1,200 @@
+/**
+ * Layout Styles
+ * 
+ * 布局功能的样式定义，包括分栏布局、分隔线、动画等
+ * 
+ * @feature 002-optimize-layout
+ */
+
+/* ============================================================================
+   分栏布局容器
+   ============================================================================ */
+
+.split-layout {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 左右分栏布局 */
+.split-layout.horizontal {
+  grid-template-columns: var(--left-width, 50%) auto var(--right-width, 50%);
+  grid-template-rows: 1fr;
+}
+
+/* 上下分栏布局 */
+.split-layout.vertical {
+  grid-template-rows: var(--top-height, 50%) auto var(--bottom-height, 50%);
+  grid-template-columns: 1fr;
+}
+
+/* 全屏预览模式 */
+.split-layout.fullscreen {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+/* 布局过渡动画 */
+.split-layout {
+  transition: grid-template-columns 300ms ease-in-out,
+              grid-template-rows 300ms ease-in-out;
+}
+
+/* 拖动时禁用过渡，提升性能 */
+.split-layout.is-dragging {
+  transition: none;
+  will-change: grid-template-columns, grid-template-rows;
+}
+
+/* ============================================================================
+   分隔线
+   ============================================================================ */
+
+.splitter {
+  position: relative;
+  background-color: var(--color-border, #e5e7eb);
+  cursor: col-resize;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  z-index: 10;
+}
+
+/* 垂直分隔线（左右分栏） */
+.splitter.vertical {
+  cursor: col-resize;
+  width: 8px;
+}
+
+/* 水平分隔线（上下分栏） */
+.splitter.horizontal {
+  cursor: row-resize;
+  height: 8px;
+}
+
+/* 分隔线悬停效果 */
+.splitter:hover {
+  background-color: var(--color-border-hover, #3b82f6);
+  transition: background-color 150ms ease;
+}
+
+/* 分隔线激活状态 */
+.splitter:active,
+.splitter.is-dragging {
+  background-color: var(--color-border-active, #2563eb);
+}
+
+/* 分隔线焦点状态（键盘导航） */
+.splitter:focus {
+  outline: 2px solid var(--color-focus, #3b82f6);
+  outline-offset: 2px;
+}
+
+/* 分隔线拖动手柄 */
+.splitter::before {
+  content: '';
+  position: absolute;
+  background-color: var(--color-border-handle, #9ca3af);
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.splitter.vertical::before {
+  width: 2px;
+  height: 40px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.splitter.horizontal::before {
+  width: 40px;
+  height: 2px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.splitter:hover::before,
+.splitter:focus::before {
+  opacity: 1;
+}
+
+/* ============================================================================
+   布局内容面板
+   ============================================================================ */
+
+.layout-panel {
+  overflow: hidden;
+  position: relative;
+}
+
+.layout-panel.preview {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg-preview, #000);
+}
+
+.layout-panel.config {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg-config, #fff);
+  overflow-y: auto;
+}
+
+/* ============================================================================
+   性能优化
+   ============================================================================ */
+
+/* GPU 加速 */
+.split-layout,
+.splitter {
+  transform: translateZ(0);
+}
+
+/* 尊重用户偏好：减少动画 */
+@media (prefers-reduced-motion: reduce) {
+  .split-layout {
+    transition: none;
+  }
+  
+  .splitter {
+    transition: none;
+  }
+}
+
+/* ============================================================================
+   触摸设备优化
+   ============================================================================ */
+
+@media (pointer: coarse) {
+  /* 增大触摸目标尺寸 */
+  .splitter.vertical {
+    width: 16px;
+  }
+  
+  .splitter.horizontal {
+    height: 16px;
+  }
+}
+
+/* ============================================================================
+   暗色模式
+   ============================================================================ */
+
+@media (prefers-color-scheme: dark) {
+  .splitter {
+    background-color: #374151;
+  }
+  
+  .splitter:hover {
+    background-color: #3b82f6;
+  }
+  
+  .layout-panel.config {
+    background-color: #1f2937;
+  }
+}
+

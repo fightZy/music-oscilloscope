@@ -3,6 +3,8 @@
 Auto-generated from all feature plans. Last updated: 2025-10-28
 
 ## Active Technologies
+- TypeScript 5.4 (strict mode enabled) + React 18.3, Vite 5.1, Zustand 4.5 (state management), React Router 6.22, UnoCSS 0.58 (002-optimize-layout)
+- LocalStorage 用于持久化布局偏好，IndexedDB 用于草稿存储（已有基础设施） (002-optimize-layout)
 
 - TypeScript 5.x（严格模式）、React 18.x、Vite 5.x、UnoCSS 0.58+ + React Router 6.x、Vitest、React Testing Library、Playwright、Web Audio API、Canvas 2D、OffscreenCanvas（可用时）+ Worker、MediaRecorder、WebCodecs（可用时）、mp4box.js、ffmpeg.wasm（兜底） (001-oscilloscope-visualizer)
 
@@ -23,6 +25,7 @@ npm test; npm run lint
 TypeScript 5.x（严格模式）、React 18.x、Vite 5.x、UnoCSS 0.58+: Follow standard conventions
 
 ## Recent Changes
+- 002-optimize-layout: Added TypeScript 5.4 (strict mode enabled) + React 18.3, Vite 5.1, Zustand 4.5 (state management), React Router 6.22, UnoCSS 0.58
 
 - 001-oscilloscope-visualizer: Added TypeScript 5.x（严格模式）、React 18.x、Vite 5.x、UnoCSS 0.58+ + React Router 6.x、Vitest、React Testing Library、Playwright、Web Audio API、Canvas 2D、OffscreenCanvas（可用时）+ Worker、MediaRecorder、WebCodecs（可用时）、mp4box.js、ffmpeg.wasm（兜底）
 

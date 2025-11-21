@@ -1,11 +1,17 @@
 /**
  * Lightweight state management
- * For project, template, and export state
+ * For project, template, export, and layout state
  */
 
 import { create } from 'zustand'
 import type { Project, ExportJob } from '../storage/indexedDb'
 import type { LoadedAudio } from '@services/audioLoader'
+import type { LayoutConfiguration, ScreenSizeRange } from '@specs/002-optimize-layout/contracts/layout-api'
+import { 
+  loadLayoutConfiguration, 
+  saveLayoutConfiguration, 
+  getDefaultLayoutConfiguration 
+} from '../storage/layoutStorage'
 
 export interface Template {
   id: string
@@ -48,6 +54,9 @@ export interface AppState {
   currentExport: ExportJob | null
   exportQueue: ExportJob[]
 
+  // Layout state
+  layoutConfiguration: LayoutConfiguration
+
   // UI state
   isLoading: boolean
   error: string | null
@@ -68,6 +77,11 @@ export interface AppState {
   addToExportQueue: (exportJob: ExportJob) => void
   removeFromExportQueue: (exportId: string) => void
   
+  // Layout actions
+  setLayoutConfiguration: (config: Partial<LayoutConfiguration>) => void
+  saveLayoutPreferences: () => void
+  loadLayoutPreferences: (screenSizeRange: ScreenSizeRange) => void
+  
   setIsLoading: (loading: boolean) => void
   setError: (error: string | null) => void
   
@@ -82,7 +96,19 @@ const initialTemplateParams: TemplateParameters = {
   background: '#0f172a',
 }
 
-export const useStore = create<AppState>((set) => ({
+// 初始化布局配置
+const initLayoutConfig = (): LayoutConfiguration => {
+  const screenWidth = typeof window !== 'undefined' ? window.innerWidth : 1920
+  const screenSizeRange: ScreenSizeRange = 
+    screenWidth >= 1920 ? 'large' : 
+    screenWidth >= 1366 ? 'medium' : 
+    'small'
+  
+  const saved = loadLayoutConfiguration()
+  return saved || getDefaultLayoutConfiguration(screenSizeRange)
+}
+
+export const useStore = create<AppState>((set, get) => ({
   // Initial state
   loadedAudio: null,
   isPlaying: false,
@@ -98,6 +124,8 @@ export const useStore = create<AppState>((set) => ({
 
   currentExport: null,
   exportQueue: [],
+
+  layoutConfiguration: initLayoutConfig(),
 
   isLoading: false,
   error: null,
@@ -136,6 +164,29 @@ export const useStore = create<AppState>((set) => ({
     exportQueue: state.exportQueue.filter((job) => job.id !== exportId),
   })),
 
+  // Layout actions
+  setLayoutConfiguration: (config) => set((state) => ({
+    layoutConfiguration: {
+      ...state.layoutConfiguration,
+      ...config,
+      lastUpdated: Date.now(),
+    },
+  })),
+
+  saveLayoutPreferences: () => {
+    const { layoutConfiguration } = get()
+    saveLayoutConfiguration(layoutConfiguration)
+  },
+
+  loadLayoutPreferences: (screenSizeRange) => {
+    const saved = loadLayoutConfiguration()
+    if (saved) {
+      set({ layoutConfiguration: saved })
+    } else {
+      set({ layoutConfiguration: getDefaultLayoutConfiguration(screenSizeRange) })
+    }
+  },
+
   setIsLoading: (loading) => set({ isLoading: loading }),
 
   setError: (error) => set({ error }),
@@ -152,6 +203,7 @@ export const useStore = create<AppState>((set) => ({
     availableTemplates: [],
     currentExport: null,
     exportQueue: [],
+    layoutConfiguration: initLayoutConfig(),
     isLoading: false,
     error: null,
   }),

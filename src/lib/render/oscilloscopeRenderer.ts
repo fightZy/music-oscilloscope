@@ -205,13 +205,43 @@ export class OscilloscopeRenderer {
 
   /**
    * Resize canvas
+   * 
+   * 根据容器尺寸和 devicePixelRatio 调整 Canvas 分辨率
    */
-  resize(width: number, height: number): void {
+  resize(width: number, height: number, dpr: number = (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1): void {
+    // 保持逻辑尺寸为 CSS 像素，真实画布分辨率按 DPR 提升
     this.width = width
     this.height = height
     this.centerY = height / 2
-    this.canvas.width = width
-    this.canvas.height = height
+
+    const renderWidth = Math.max(1, Math.round(width * dpr))
+    const renderHeight = Math.max(1, Math.round(height * dpr))
+    this.canvas.width = renderWidth
+    this.canvas.height = renderHeight
+    
+    if (this.canvas instanceof HTMLCanvasElement) {
+      this.canvas.style.width = `${width}px`
+      this.canvas.style.height = `${height}px`
+    }
+    
+    // 重置并应用 DPR 缩放，避免重复累积
+    if (typeof (this.ctx as CanvasRenderingContext2D).resetTransform === 'function') {
+      (this.ctx as CanvasRenderingContext2D).resetTransform()
+    } else {
+      this.ctx.setTransform(1, 0, 0, 1, 0, 0)
+    }
+    this.ctx.scale(dpr, dpr)
+  }
+
+  /**
+   * 更新视口尺寸（用于布局调整）
+   * 
+   * @param containerWidth 容器宽度（像素）
+   * @param containerHeight 容器高度（像素）
+   */
+  updateViewport(containerWidth: number, containerHeight: number): void {
+    const dpr = window.devicePixelRatio || 1
+    this.resize(containerWidth, containerHeight, dpr)
   }
 
   /**

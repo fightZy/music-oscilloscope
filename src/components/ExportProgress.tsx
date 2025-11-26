@@ -40,7 +40,7 @@ export default function ExportProgress({ progress, onCancel }: ExportProgressPro
   }
 
   return (
-    <div className="card">
+    <div className="card" data-testid="export-progress">
       <div className="space-y-4">
         {/* Header */}
         <div className="flex-between">
@@ -57,7 +57,7 @@ export default function ExportProgress({ progress, onCancel }: ExportProgressPro
 
         {/* Progress bar */}
         <div className="space-y-2">
-          <div className="flex-between text-sm">
+          <div className="flex-between text-sm" data-testid="export-progress-text">
             <span className="text-text-secondary">{getStateLabel(progress.state)}</span>
             <span className="font-mono text-primary">{Math.round(progress.progress)}%</span>
           </div>
@@ -103,7 +103,7 @@ export default function ExportProgress({ progress, onCancel }: ExportProgressPro
 
         {/* Success message */}
         {progress.state === 'complete' && (
-          <div className="p-3 bg-success/20 border border-success rounded-lg">
+          <div className="p-3 bg-success/20 border border-success rounded-lg" data-testid="export-success">
             <p className="text-success text-sm font-medium">
               Export completed successfully!
             </p>

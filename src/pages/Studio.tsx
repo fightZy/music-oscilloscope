@@ -1,4 +1,4 @@
-import { useI18n } from '@lib/i18n'
+﻿import { useI18n } from '@lib/i18n'
 import { useStore } from '@lib/state/store'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadAudioFromFile } from '@services/audioLoader'
@@ -12,7 +12,9 @@ import PreviewControls from '@components/PreviewControls'
 import TemplatePicker from '@components/TemplatePicker'
 import ParameterSliders from '@components/ParameterSliders'
 import ExportPanel from '@components/ExportPanel'
+import ExportProgress from '@components/ExportProgress'
 import { SplitLayout } from '@components/layout/SplitLayout'
+import { downloadBlob, exportVideo, type ExportProgress as ExportProgressData } from '@services/exporter'
 
 export default function Studio() {
   const { t } = useI18n()
@@ -44,6 +46,11 @@ export default function Studio() {
     thickness: 2,
     sensitivity: 1.0,
   })
+  const [isExportPanelOpen, setIsExportPanelOpen] = useState(false)
+  const [exportProgress, setExportProgress] = useState<ExportProgressData | null>(null)
+  const [exportError, setExportError] = useState<string | null>(null)
+  const [isExporting, setIsExporting] = useState(false)
+  const exportAbortRef = useRef<AbortController | null>(null)
 
   // Get available templates
   const templates = getAllTemplateMetadata()
@@ -62,6 +69,10 @@ export default function Studio() {
         glowIntensity: 10,
         templateId: selectedTemplateId,
         templateParams,
+      })
+      rendererRef.current.render({
+        timeDomain: new Float32Array(1024),
+        energy: 0,
       })
 
       // Create analyzer
@@ -128,7 +139,7 @@ export default function Studio() {
   useEffect(() => {
     if (!canvasContainerRef.current || !rendererRef.current) return
 
-    // 创建防抖函数
+    // 闁告帗绋戠紓鎾绘⒓閸欏顫嶉柛鎴ｅГ閺?
     let timeoutId: number | undefined
     const debouncedResize = (width: number, height: number) => {
       if (timeoutId !== undefined) {
@@ -139,7 +150,7 @@ export default function Studio() {
       }, 150)
     }
 
-    // 创建 ResizeObserver
+    // 闁告帗绋戠紓?ResizeObserver
     resizeObserverRef.current = new ResizeObserver((entries) => {
       const entry = entries[0]
       if (entry) {
@@ -156,7 +167,7 @@ export default function Studio() {
       }
       resizeObserverRef.current?.disconnect()
     }
-  }, [loadedAudio]) // 当音频加载时重新创建 observer
+  }, [loadedAudio]) // 鐟滅増鎹囬悡鑸碉紣閹存繂顫ｉ弶鐐跺Г濡炲倿鏌屽鍡樼厐闁告帗绋戠紓?observer
 
   // Cleanup on unmount
   useEffect(() => {
@@ -173,6 +184,15 @@ export default function Studio() {
       resizeObserverRef.current?.disconnect()
     }
   }, [])
+
+  useEffect(() => {
+    // Reset export state when switching audio sources
+    exportAbortRef.current?.abort()
+    setExportProgress(null)
+    setExportError(null)
+    setIsExporting(false)
+    setIsExportPanelOpen(false)
+  }, [loadedAudio])
 
   // Handle file upload
   const handleFileSelected = useCallback(async (file: File) => {
@@ -256,15 +276,83 @@ export default function Studio() {
     bitrate: number
     watermark: boolean
   }) => {
-    console.log('Export requested:', options)
-    // TODO: Implement export functionality
-    alert(`导出功能开发中\n分辨率: ${options.preset.width}x${options.preset.height}\nFPS: ${options.fps}\n码率: ${options.bitrate}Mbps\n水印: ${options.watermark ? '是' : '否'}`)
-  }, [])
+    if (!loadedAudio) return
 
+    setIsExportPanelOpen(true)
+    setExportError(null)
+    setExportProgress({
+      progress: 0,
+      currentFrame: 0,
+      totalFrames: Math.max(1, Math.ceil(loadedAudio.metadata.duration * options.fps)),
+      estimatedTimeRemaining: loadedAudio.metadata.duration,
+      state: 'preparing',
+    })
+
+    if (isPlaying) {
+      handlePause()
+    }
+
+    const controller = new AbortController()
+    exportAbortRef.current = controller
+    setIsExporting(true)
+
+    void (async () => {
+      try {
+        const blob = await exportVideo(
+          loadedAudio.audioBuffer,
+          {
+            width: options.preset.width,
+            height: options.preset.height,
+            fps: options.fps,
+            bitrate: options.bitrate,
+            format: 'webm',
+            backgroundColor: typeof templateParams.background === 'string' ? templateParams.background : '#0f172a',
+            lineColor: typeof templateParams.color === 'string' ? templateParams.color : '#3b82f6',
+            lineWidth: typeof templateParams.thickness === 'number' ? templateParams.thickness : 2,
+            templateId: selectedTemplateId,
+            templateParams,
+            watermark: options.watermark
+              ? { enabled: true, text: 'music-oscilloscope', position: 'bottom-right' }
+              : undefined,
+            signal: controller.signal,
+          },
+          (progress) => setExportProgress(progress)
+        )
+
+        const baseName = loadedAudio.metadata.fileName?.replace(/\.[^.]+$/, '') || 'oscilloscope'
+        const extension = blob.type.includes('mp4') ? 'mp4' : 'webm'
+        downloadBlob(blob, `${baseName}-${options.preset.width}x${options.preset.height}.${extension}`)
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Failed to export video'
+        setExportError(message)
+        setExportProgress((prev) => prev ?? {
+          progress: 0,
+          currentFrame: 0,
+          totalFrames: 0,
+          estimatedTimeRemaining: 0,
+          state: 'error',
+          error: message,
+        })
+      } finally {
+        setIsExporting(false)
+        exportAbortRef.current = null
+      }
+    })()
+  }, [loadedAudio, isPlaying, handlePause, selectedTemplateId, templateParams])
+
+  const handleCancelExport = useCallback(() => {
+    if (exportAbortRef.current) {
+      exportAbortRef.current.abort()
+      setExportError('Export cancelled')
+      setExportProgress((prev) => prev ? { ...prev, state: 'error', error: 'Export cancelled' } : null)
+      setIsExporting(false)
+      exportAbortRef.current = null
+    }
+  }, [])
   // Get current template parameters definition
   const currentTemplateParameters = getTemplateParameters(selectedTemplateId)
 
-  // 如果没有加载音频，显示欢迎页面和上传区域
+  // If no audio is loaded, render the welcome screen and upload area
   if (!loadedAudio) {
     return (
       <div className="space-y-6">
@@ -289,10 +377,10 @@ export default function Studio() {
     )
   }
 
-  // 预览内容：Canvas + 控制条
+  // 濡澘瀚～宥夊礃閸涱収鍟囬柨娑欘儙anvas + 闁硅矇鍐ㄧ厬闁?
   const previewContent = (
     <div className="h-full flex flex-col">
-      {/* Canvas 容器 */}
+      {/* Canvas 閻庡湱鎳撳▍?*/}
       <div 
         ref={canvasContainerRef}
         className="flex-1 relative bg-background-secondary overflow-hidden"
@@ -303,6 +391,7 @@ export default function Studio() {
           height={1080}
           className="w-full h-full"
           style={{ imageRendering: 'auto', objectFit: 'contain' }}
+          data-testid="preview-canvas"
         />
 
         {/* Playing indicator */}
@@ -332,6 +421,17 @@ export default function Studio() {
           disabled={isLoading}
         />
 
+        <div className="mt-4 flex justify-end">
+          <button
+            className="btn-primary"
+            onClick={() => setIsExportPanelOpen(true)}
+            disabled={isLoading || isExporting}
+            data-testid="export-button"
+          >
+            {isExporting ? 'Exporting...' : t('export.export')}
+          </button>
+        </div>
+
         {/* Stats display */}
         <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
           <div>
@@ -355,7 +455,7 @@ export default function Studio() {
     </div>
   )
 
-  // 配置内容：模板选择 + 参数调整 + 导出
+  // 闂佹澘绉堕悿鍡涘礃閸涱収鍟囬柨娑欑鑶╅柡澶婃健閳ь剙顦扮€?+ 闁告瑥鍊归弳鐔烘嫬閸愨晜娈?+ 閻庣數鍘ч崵?
   const configContent = (
     <div className="h-full overflow-y-auto">
       <div className="space-y-6 p-6">
@@ -374,15 +474,45 @@ export default function Studio() {
         />
 
         {/* Export panel */}
-        <ExportPanel
-          onExport={handleExport}
-          disabled={isLoading}
-        />
+        {isExportPanelOpen ? (
+          <ExportPanel
+            onExport={handleExport}
+            disabled={isLoading || isExporting}
+          />
+        ) : (
+          <div className="card border-dashed border-2 border-border text-sm space-y-2">
+            <div className="flex-between">
+              <p className="font-medium">{t('export.title')}</p>
+              <button
+                className="btn-secondary text-sm"
+                onClick={() => setIsExportPanelOpen(true)}
+              >
+                {t('export.export')}
+              </button>
+            </div>
+            <p className="text-text-muted">
+              Open the export panel to choose platform presets and quality.
+            </p>
+          </div>
+        )}
+
+        {exportProgress && (
+          <ExportProgress
+            progress={exportProgress}
+            onCancel={isExporting ? handleCancelExport : undefined}
+          />
+        )}
+
+        {exportError && (
+          <div className="card bg-error/20 border-2 border-error">
+            <p className="text-error text-sm font-semibold">{exportError}</p>
+          </div>
+        )}
       </div>
     </div>
   )
 
-  // 使用分栏布局
+  // 濞达綀娉曢弫銈夊礆閸℃鍩夐悽顖氬暙閻?
   return (
     <div className="h-screen flex flex-col">
       {/* Error display */}
@@ -397,10 +527,11 @@ export default function Studio() {
         <SplitLayout
           previewContent={previewContent}
           configContent={configContent}
-          onModeChange={(mode) => console.log('布局模式变化:', mode)}
-          onSplitPositionChange={(pos) => console.log('分隔线位置:', pos)}
+          onModeChange={(mode) => console.log('閻㈩垰鍟惇顒€螣閳ュ磭纭€闁告瑦锚鐎?', mode)}
+          onSplitPositionChange={(pos) => console.log('闁告帒妫濆▓褏鐥径鍝ョТ缂?', pos)}
         />
       </div>
     </div>
   )
 }
+

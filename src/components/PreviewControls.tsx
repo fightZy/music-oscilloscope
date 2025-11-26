@@ -78,6 +78,7 @@ export default function PreviewControls({
           onClick={handlePlayPause}
           disabled={disabled}
           aria-label={isPlaying ? t('preview.pause') : t('preview.play')}
+          data-testid={isPlaying ? 'pause-button' : 'play-button'}
         >
           <span className="text-2xl">
             {isPlaying ? '⏸' : '▶'}
@@ -103,6 +104,7 @@ export default function PreviewControls({
             onTouchStart={handleSeekStart}
             onTouchEnd={handleSeekEnd}
             disabled={disabled}
+            data-testid="progress-bar"
             className="w-full h-2 bg-surface-hover rounded-full appearance-none cursor-pointer
               disabled:cursor-not-allowed disabled:opacity-50
               [&::-webkit-slider-thumb]:appearance-none

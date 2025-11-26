@@ -28,7 +28,7 @@ export default function ExportPanel({ onExport, disabled = false }: ExportPanelP
   }
 
   return (
-    <div className="card space-y-6">
+    <div className="card space-y-6" data-testid="export-panel">
       <h3 className="text-subheading">{t('export.title')}</h3>
 
       {/* Platform presets */}
@@ -114,6 +114,7 @@ export default function ExportPanel({ onExport, disabled = false }: ExportPanelP
         className="btn-primary w-full"
         onClick={handleExport}
         disabled={disabled}
+        data-testid="confirm-export-button"
       >
         {t('export.export')}
       </button>

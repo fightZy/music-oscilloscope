@@ -3,8 +3,6 @@
  * Optional enhancement when WebCodecs is available
  */
 
-import type { AudioAnalyzer } from '@lib/audio/analyzer'
-import type { OscilloscopeRenderer } from '@lib/render/oscilloscopeRenderer'
 import type { ExportOptions, ExportProgressCallback } from './exporter'
 import { getCapabilities } from '@lib/env/capabilities'
 
@@ -13,8 +11,7 @@ import { getCapabilities } from '@lib/env/capabilities'
  * TODO: Implement when WebCodecs + mp4box.js integration is ready
  */
 export async function exportVideoWithWebCodecs(
-  _analyzer: AudioAnalyzer,
-  _renderer: OscilloscopeRenderer,
+  _audioBuffer: AudioBuffer,
   _options: ExportOptions,
   onProgress?: ExportProgressCallback
 ): Promise<Blob> {
